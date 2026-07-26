@@ -25,6 +25,40 @@ EXPERIMENTS_DIR = os.path.join(KPT_DATA, "experiments")
 COST_LOGS_DIR = os.path.join(KPT_DATA, "cost-logs")
 
 
+def iter_json_records(path):
+    """1行JSONL と pretty print された JSON の連結、どちらの形式でも1レコードずつ返す。
+
+    kpt-activity-log.sh が `jq -c` を使っていなかった時期のログは1レコードが複数行に
+    またがっており、行単位でパースすると全件取りこぼす（実測: 618件すべて欠落）。
+    raw_decode でストリームとして読むことで、移行前の既存ログと移行後の1行JSONLを
+    どちらも扱える。
+    """
+    try:
+        with open(path, "r") as fh:
+            content = fh.read()
+    except Exception:
+        return
+
+    decoder = json.JSONDecoder()
+    idx, size = 0, len(content)
+    while idx < size:
+        while idx < size and content[idx].isspace():
+            idx += 1
+        if idx >= size:
+            break
+        try:
+            entry, idx = decoder.raw_decode(content, idx)
+        except json.JSONDecodeError:
+            # 壊れたレコードは次の行頭まで飛ばして復帰を試みる
+            newline = content.find("\n", idx)
+            if newline == -1:
+                break
+            idx = newline + 1
+            continue
+        if isinstance(entry, dict):
+            yield entry
+
+
 def load_activity_stats():
     """アクティビティログからプロジェクト別・日別・時間帯の活動量を集計"""
     stats = {
@@ -35,39 +69,31 @@ def load_activity_stats():
     }
     for f in glob.glob(os.path.join(ACTIVITY_DIR, "*.jsonl")):
         try:
-            with open(f, "r") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        entry = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    date = entry.get("local_date", "unknown")
-                    project = entry.get("project", "unknown")
-                    sid = entry.get("session_id", "unknown")
+            for entry in iter_json_records(f):
+                date = entry.get("local_date", "unknown")
+                project = entry.get("project", "unknown")
+                sid = entry.get("session_id", "unknown")
 
-                    if date not in stats["daily"]:
-                        stats["daily"][date] = {"interactions": 0, "projects": set()}
-                    stats["daily"][date]["interactions"] += 1
-                    stats["daily"][date]["projects"].add(project)
+                if date not in stats["daily"]:
+                    stats["daily"][date] = {"interactions": 0, "projects": set()}
+                stats["daily"][date]["interactions"] += 1
+                stats["daily"][date]["projects"].add(project)
 
-                    if project not in stats["projects"]:
-                        stats["projects"][project] = {"interactions": 0, "days": set()}
-                    stats["projects"][project]["interactions"] += 1
-                    stats["projects"][project]["days"].add(date)
+                if project not in stats["projects"]:
+                    stats["projects"][project] = {"interactions": 0, "days": set()}
+                stats["projects"][project]["interactions"] += 1
+                stats["projects"][project]["days"].add(date)
 
-                    # Hour × Weekday ヒートマップ（ローカルTZに変換）
-                    ts = entry.get("timestamp", "")
-                    try:
-                        dt = datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone()
-                        stats["hour_weekday"][dt.weekday()][dt.hour] += 1
-                    except Exception:
-                        pass
+                # Hour × Weekday ヒートマップ（ローカルTZに変換）
+                ts = entry.get("timestamp", "")
+                try:
+                    dt = datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone()
+                    stats["hour_weekday"][dt.weekday()][dt.hour] += 1
+                except Exception:
+                    pass
 
-                    # セッションあたりインタラクション数
-                    stats["session_sizes"][sid] = stats["session_sizes"].get(sid, 0) + 1
+                # セッションあたりインタラクション数
+                stats["session_sizes"][sid] = stats["session_sizes"].get(sid, 0) + 1
         except Exception:
             continue
 
@@ -98,23 +124,15 @@ def load_cost_stats():
                 "sessions": 0,
             }
         try:
-            with open(f, "r") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        entry = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    m = monthly[month]
-                    m["input_tokens"] += int(entry.get("input_tokens", 0) or 0)
-                    m["output_tokens"] += int(entry.get("output_tokens", 0) or 0)
-                    m["cache_read_input_tokens"] += int(entry.get("cache_read_input_tokens", 0) or 0)
-                    m["cache_creation_input_tokens"] += int(entry.get("cache_creation_input_tokens", 0) or 0)
-                    m["cost_usd"] += float(entry.get("cost_usd", 0) or 0)
-                    m["sessions"] += 1
-                    sessions.append(entry)
+            for entry in iter_json_records(f):
+                m = monthly[month]
+                m["input_tokens"] += int(entry.get("input_tokens", 0) or 0)
+                m["output_tokens"] += int(entry.get("output_tokens", 0) or 0)
+                m["cache_read_input_tokens"] += int(entry.get("cache_read_input_tokens", 0) or 0)
+                m["cache_creation_input_tokens"] += int(entry.get("cache_creation_input_tokens", 0) or 0)
+                m["cost_usd"] += float(entry.get("cost_usd", 0) or 0)
+                m["sessions"] += 1
+                sessions.append(entry)
         except Exception:
             continue
 

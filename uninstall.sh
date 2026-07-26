@@ -16,7 +16,7 @@ CLAUDE_DIR="$HOME/.claude"
 PURGE_DATA=0
 
 # 削除対象の skill / hook。install.sh と対を成すため、追加時は両方更新する
-HOOKS=(kpt-activity-log kpt-session-analyze kpt-redact)
+HOOKS=(kpt-activity-log kpt-session-analyze kpt-redact kpt-session-date)
 SKILLS=(weekly-kpt apply-kpt forward-kpt refine-kpt)
 
 for arg in "$@"; do
@@ -83,6 +83,7 @@ done
 # 4. Dashboard script
 echo "[4/6] Removing dashboard script ..."
 rm -f "$CLAUDE_DIR/scripts/kpt-viewer.py"
+rm -f "$CLAUDE_DIR/scripts/migrate-activity-log.sh"
 rm -rf "$CLAUDE_DIR/scripts/__pycache__" 2>/dev/null || true
 
 # 5. CLAUDE.md から自己改善ブロック除去

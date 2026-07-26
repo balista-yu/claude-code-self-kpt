@@ -33,14 +33,27 @@ INPUT=$(cat)
 
   PROJECT_NAME=$(basename "$CWD" 2>/dev/null || echo "unknown")
 
-  # 月次ローテーション
-  YEAR_MONTH=$(date +"%Y-%m")
-  LOG_DIR="$HOME/.claude/kpt-data/session-reviews"
-  mkdir -p "$LOG_DIR"
+  # セッションの「実作業日時」を transcript の最終イベントから導出する。
+  # SessionEnd はセッションを開いたまま放置してから発火することがあるため、date(1) の
+  # 現在時刻を使うとファイル名の日付が実作業日とズレ、weekly-kpt の週次フィルタ
+  # （ファイル名の日付で期間を絞る）が別の週に誤集計してしまう。
+  SESSION_DATE_SH="$(dirname "$0")/kpt-session-date.sh"
+  SESSION_DATE=""
+  SESSION_TIME=""
+  if [ -f "$SESSION_DATE_SH" ]; then
+    read -r SESSION_DATE SESSION_TIME < <(bash "$SESSION_DATE_SH" "$TRANSCRIPT_PATH" 2>/dev/null)
+  fi
+  # ヘルパが無い / 失敗した場合は現在時刻にフォールバック（従来挙動）
+  [ -n "$SESSION_DATE" ] || SESSION_DATE=$(date +%Y-%m-%d)
+  [ -n "$SESSION_TIME" ] || SESSION_TIME=$(date +%H%M%S)
+  SESSION_YM="${SESSION_DATE%-*}"
 
-  TODAY=$(date +%Y-%m-%d)
-  TIMESTAMP=$(date +%H%M%S)
-  OUTPUT_FILE="${LOG_DIR}/${YEAR_MONTH}/${TODAY}_${TIMESTAMP}_${SESSION_ID:0:8}.md"
+  # cost-logs は「Haiku 呼び出しが発生した時刻」の記録なので現在時刻基準のまま扱う。
+  # session-reviews（実作業日基準）とは意図的に別変数にしている。
+  YEAR_MONTH=$(date +"%Y-%m")
+
+  LOG_DIR="$HOME/.claude/kpt-data/session-reviews"
+  OUTPUT_FILE="${LOG_DIR}/${SESSION_YM}/${SESSION_DATE}_${SESSION_TIME}_${SESSION_ID:0:8}.md"
   mkdir -p "$(dirname "$OUTPUT_FILE")"
 
   # トランスクリプトから発言を抽出
@@ -83,7 +96,7 @@ INPUT=$(cat)
   else
     rm -f "$REDACTED_TMP" "$PROMPT_FILE" "$ANALYSIS_PROMPT"
     {
-      echo "# 自己分析: ${PROJECT_NAME} (${TODAY}) — ABORTED"
+      echo "# 自己分析: ${PROJECT_NAME} (${SESSION_DATE}) — ABORTED"
       echo ""
       echo "## 中止理由"
       echo "\`kpt-redact.sh\` の実行に失敗したため、transcript の Anthropic API 送信を fail-closed で中止しました。"
@@ -103,7 +116,7 @@ INPUT=$(cat)
 
 ## 出力フォーマット（Markdownで出力、余計な前置き不要）
 
-# 自己分析: ${PROJECT_NAME} (${TODAY})
+# 自己分析: ${PROJECT_NAME} (${SESSION_DATE})
 
 ## 概要
 （1-2文で何をしたか）

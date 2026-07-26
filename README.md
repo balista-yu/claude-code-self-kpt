@@ -67,6 +67,7 @@ chmod +x install.sh
 - 既存の `settings.json` / `CLAUDE.md` を `~/.claude/backup-YYYYMMDD-HHMMSS/` に退避
 - `~/.claude/hooks/` にSessionEnd hookを配置
 - `~/.claude/skills/` にKPTスキルを配置
+- `~/.claude/scripts/` にダッシュボードと移行スクリプトを配置
 - `~/.claude/settings.json` にhook設定をマージ（既存設定があれば安全にマージ）
 - `~/.claude/CLAUDE.md` にKPT運用ルールを追記
 
@@ -83,7 +84,7 @@ chmod +x install.sh
 - `settings.json` から **KPT 関連 hook エントリのみ** を `jq` で除去（他の Stop / SessionEnd hook は保持）
 - `~/.claude/hooks/kpt-*.sh` を削除
 - `~/.claude/skills/{weekly-kpt,apply-kpt,forward-kpt,refine-kpt}/` を削除
-- `~/.claude/scripts/kpt-viewer.py` を削除
+- `~/.claude/scripts/{kpt-viewer.py,migrate-activity-log.sh}` を削除
 - `~/.claude/CLAUDE.md` から自己改善システムブロックを除去（他セクションは保持）
 - **データディレクトリ `~/.claude/kpt-data/` はデフォルト残す**（`--purge-data` 指定時のみ削除）
 
@@ -158,6 +159,33 @@ python3 ~/.claude/scripts/kpt-viewer.py
 - **Costs**: SessionEnd hook の Haiku 呼び出し実測（月次トークン・コスト・直近セッション）
 - **Self-Reviews / KPT Archive**: 生データ閲覧
 
+### 既存 activity-log の移行
+
+activity-log は **1レコード=1行の JSONL** で書かれる。ただし `jq -c` を使っていなかった時期のバージョンは1レコードが複数行に pretty print されており、行単位でパースするダッシュボードが**全レコードを取りこぼす**（実測: 618件すべて欠落 → 活動量グラフが空になる）。
+
+該当ログがある場合は変換スクリプトで救出する。冪等なので何度実行しても安全。
+
+```bash
+# 変換対象の判定だけ（ファイルは変更しない）
+bash ~/.claude/scripts/migrate-activity-log.sh --dry-run
+
+# 変換実行（変換前に <file>.bak.<timestamp> へバックアップを取る）
+bash ~/.claude/scripts/migrate-activity-log.sh
+```
+
+レコード数が変換前後で一致しない場合は書き換えを中止するため、データ欠損は起きない。ダッシュボード側は移行前後どちらの形式も読めるので、移行は必須ではなく「行単位で `jq` / `grep` したい場合に推奨」。
+
+### session-review のファイル名は実作業日
+
+`session-reviews/YYYY-MM/YYYY-MM-DD_HHMMSS_<session>.md` の日付は **transcript の最終イベント時刻**（= 最後に作業した日時）をローカルタイムに変換したもの。
+
+SessionEnd hook はセッションを開いたまま放置してから発火することがあるため、発火時刻でファイル名を付けると実作業日とズレる。`/weekly-kpt` はファイル名の日付で対象期間を絞るので、ズレると別の週に誤集計される。導出は `.claude/hooks/kpt-session-date.sh` が担当し、transcript から時刻が取れない場合のみ現在時刻にフォールバックする。
+
+```bash
+# 導出結果の確認（YYYY-MM-DD HHMMSS を出力）
+bash ~/.claude/hooks/kpt-session-date.sh /path/to/transcript.jsonl
+```
+
 ### 手動でセッション分析をテスト
 ```bash
 TRANSCRIPT=$(find ~/.claude/projects/ -maxdepth 2 -name "*.jsonl" | head -1)
@@ -172,11 +200,11 @@ sleep 15 && ls -la ~/.claude/kpt-data/session-reviews/
 
 ```
 ~/.claude/kpt-data/
-├── activity-logs/           # Stop hook: 応答ごとの軽量ログ
+├── activity-logs/           # Stop hook: 応答ごとの軽量ログ（1レコード=1行のJSONL）
 │   ├── activity_2026-03.jsonl
 │   └── activity_2026-04.jsonl
 ├── session-reviews/         # SessionEnd hook: 自己分析
-│   ├── 2026-03/
+│   ├── 2026-03/             # ファイル名の日付 = 実作業日（transcript最終イベント基準）
 │   │   └── 2026-03-28_153022_abc12345.md
 │   └── 2026-04/
 │       └── 2026-04-14_091500_def67890.md
@@ -203,8 +231,8 @@ sleep 15 && ls -la ~/.claude/kpt-data/session-reviews/
 
 ### ローカルに残るデータ（`~/.claude/kpt-data/` 配下）
 
-- `activity-logs/activity_YYYY-MM.jsonl` — Stop hook が書く応答ごとの軽量ログ。**API 送信なし、ローカルファイル書き込みのみ**。
-- `session-reviews/YYYY-MM/*.md` — SessionEnd hook が Claude Haiku に transcript を要約させた自己分析結果。
+- `activity-logs/activity_YYYY-MM.jsonl` — Stop hook が書く応答ごとの軽量ログ。1レコード=1行の JSONL。**API 送信なし、ローカルファイル書き込みのみ**。
+- `session-reviews/YYYY-MM/*.md` — SessionEnd hook が Claude Haiku に transcript を要約させた自己分析結果。ファイル名の日付は実作業日（transcript 最終イベント）基準。
 - `cost-logs/cost_YYYY-MM.jsonl` — SessionEnd hook の Haiku 呼び出しごとの usage / cost（input/output/cache tokens, `total_cost_usd`, duration）を JSONL で蓄積。
 - `kpt/*.md` — `/weekly-kpt` が生成する週次 KPT 全文。
 - `experiments/*.md` — `/forward-kpt` が仕込む週次 Experiment。
