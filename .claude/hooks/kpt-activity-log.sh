@@ -41,7 +41,9 @@ YEAR_MONTH=$(date +"%Y-%m")
 LOG_FILE="${LOG_DIR}/activity_${YEAR_MONTH}.jsonl"
 
 # 1行JSONL追記
-jq -n \
+# -c は必須: 省略すると jq が pretty print して1レコードが複数行にまたがり、
+# 行単位でパースする読み取り側（kpt-viewer.py 等）が全レコードを取りこぼす。
+jq -nc \
   --arg ts "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
   --arg date "$(date +"%Y-%m-%d")" \
   --arg time "$(date +"%H:%M:%S")" \

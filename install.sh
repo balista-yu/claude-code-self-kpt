@@ -9,7 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CLAUDE_DIR="$HOME/.claude"
 
 # 追加 / 削除対象のエントリ。skill / hook を増やしたら両方更新する
-HOOKS=(kpt-activity-log kpt-session-analyze kpt-redact)
+HOOKS=(kpt-activity-log kpt-session-analyze kpt-redact kpt-session-date)
 SKILLS=(weekly-kpt apply-kpt forward-kpt refine-kpt)
 
 echo "=== Claude Code Self-Improvement KPT ==="
@@ -54,6 +54,8 @@ done
 # 4. Dashboard
 echo "[4/6] Installing dashboard..."
 cp "$SCRIPT_DIR/.claude/scripts/kpt-viewer.py" "$CLAUDE_DIR/scripts/"
+cp "$SCRIPT_DIR/.claude/scripts/migrate-activity-log.sh" "$CLAUDE_DIR/scripts/"
+chmod +x "$CLAUDE_DIR/scripts/migrate-activity-log.sh"
 
 # 5. settings.json
 echo "[5/6] Updating settings.json..."

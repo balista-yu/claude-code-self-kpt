@@ -6,6 +6,10 @@
 # testing
 .devcontainer
 
+# python
+__pycache__/
+*.pyc
+
 # demo
 /demo/out/*
 !/demo/out/.gitkeep
