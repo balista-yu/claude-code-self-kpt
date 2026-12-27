@@ -10,7 +10,7 @@
 ## KPT運用
 - `/weekly-kpt` で自分自身の週次振り返りを実行（推奨: 毎週金曜）
 - `/apply-kpt` でTry項目をhook/skill/CLAUDE.mdに実装
-- `/forward-kpt` で「攻めの一手」Experimentを週次で仕込む
+- `/weekly-kpt` の最後に、向き直りとして次までに試すこと（Experiment）を決める（任意）
 - 改善は hook化 > skill化 > CLAUDE.mdルール の優先順位で
 
 <!-- KPT W16 T2: コミット粒度ルール追記 (2026-04-13) -->

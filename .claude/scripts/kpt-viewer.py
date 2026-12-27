@@ -294,7 +294,8 @@ def extract_tries_from_kpts(kpts):
             tid = m.group(1)
             title = m.group(2).strip()
             body = m.group(3)
-            impl_marker = re.compile(r"\[✅\s*実装済み\s*(\d{4}-\d{2}-\d{2})\]")
+            # 日付の後ろに説明が続く書き方（[✅ 実装済み 2026-04-01: ...]）も読む
+            impl_marker = re.compile(r"\[✅\s*実装済み\s*(\d{4}-\d{2}-\d{2})[^\]]*\]?")
             # タイトル自身にマーカーが入るケース（T1: xxx [✅ 実装済み 2026-04-01]）と
             # ボディに入るケース両方を見る
             impl_date_match = impl_marker.search(title) or impl_marker.search(body)
@@ -630,7 +631,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   <div id="experiments" style="display:none">
     <div class="section">
       <h2>Experiment Board</h2>
-      <div class="subtitle" style="margin-bottom:16px;">`/forward-kpt` で設定した実験の進捗。成功したものは次回KPTでTry昇格。</div>
+      <div class="subtitle" style="margin-bottom:16px;">向き直りで決めた実験の進捗。成功したものは次回KPTでTry昇格。</div>
       <div class="kanban" id="kanban"></div>
     </div>
   </div>
@@ -787,7 +788,7 @@ function render(){
 
   // Experiment Kanban
   const kb=document.getElementById('kanban');
-  if(!D.experiments.length){kb.innerHTML='<div class="empty" style="grid-column:1/-1">No experiments. Run `/forward-kpt` to set one.</div>';}
+  if(!D.experiments.length){kb.innerHTML='<div class="empty" style="grid-column:1/-1">No experiments. `/weekly-kpt` の最後に決められる。</div>';}
   else{
     const cols={in_progress:[],success:[],fail:[],continue:[]};
     D.experiments.forEach((e,i)=>{e.__idx=i;(cols[e.status]||cols.in_progress).push(e);});
@@ -906,6 +907,6 @@ if __name__ == "__main__":
     print(f"Data dir: {KPT_DATA}")
     webbrowser.open(f"http://localhost:{PORT}")
     try:
-        http.server.HTTPServer(("", PORT), Handler).serve_forever()
+        http.server.HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")

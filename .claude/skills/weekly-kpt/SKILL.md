@@ -2,7 +2,7 @@
 name: weekly-kpt
 description: Claude Code自身のKPT。前回のKPTから今日までの自分の仕事を振り返り、Keep/Problem/Tryを生成する。間隔は自由。
 disable-model-invocation: true
-allowed-tools: Read, Glob, Grep, Bash, Write, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion
 ---
 
 # Claude Code 自己改善KPT
@@ -146,4 +146,40 @@ CLAUDE.md の `<!-- FORWARD-KPT-EXPERIMENTS:START -->` 〜 `:END -->` は、継�
 
 ## Step 6: 伝える
 
-ターミナルには「ひと目でわかるまとめ」とファイルのパスだけを出し、`/refine-kpt` を案内する。
+ターミナルに「ひと目でわかるまとめ」とファイルのパスだけを出す。
+
+## Step 7: 向き直り
+
+Tryはミスを直すもの。ここでは、**困っていなくても、もっと良くなりそうなこと** を1つ試すか決める。
+進行中のExperimentが2件あれば、この Step は飛ばす。
+
+AskUserQuestion で「次のKPTまでに試したいこと、ある？」と1回だけ聞く。選択肢は、具体的な候補を1〜2件と「今回はなし」。
+
+- 候補は、うまくいったやり方を別の仕事に広げる案か、長く触れていない領域から選ぶ
+- 手順・道具・進め方を実際に変えるものにする。「気をつける」「〜を意識する」のような宣言は効かなかったので出さない
+- 効いたかどうかを `session-reviews` か `activity-logs` で測れるものにする
+
+「今回はなし」なら、理由を聞かずに終える。選ばれたら `$KPT_ROOT/experiments/experiment_YYYY-WXX.md` に書く（あれば追記）。
+
+```markdown
+# Experiments: YYYY年 第XX週
+
+## E1: （短い名前）
+- status: in_progress
+- started: YYYY-MM-DD
+- hypothesis: （何を変えると、どうなるはずか）
+- success_criteria: （測れる数字で）
+- measurement: session-reviews / activity-logs
+- scope: （プロジェクト名 or global）
+```
+
+忘れないよう、`$DOTCLAUDE_ROOT/CLAUDE.md`（プロジェクト限定なら `./CLAUDE.md`。demo では常に前者）にも書く。
+
+```markdown
+<!-- FORWARD-KPT-EXPERIMENTS:START -->
+## 進行中の Experiment
+- **E1**: （何をするかを1行で） / 成功条件: （1行で）
+<!-- FORWARD-KPT-EXPERIMENTS:END -->
+```
+
+最後に `/refine-kpt`（demo なら `/refine-kpt demo`）を案内する。

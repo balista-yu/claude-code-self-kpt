@@ -12,7 +12,7 @@
 ## KPT運用
 - `/weekly-kpt` で自分自身の振り返りを実行（間隔は自由。空いても催促や指摘をしない）
 - `/apply-kpt` でTry項目をhook/skill/CLAUDE.mdに実装
-- `/forward-kpt` で「攻めの一手」Experimentを仕込む（任意）
+- `/weekly-kpt` の最後に、向き直りとして次までに試すこと（Experiment）を決める（任意）
 - 改善は hook化 > skill化 > CLAUDE.mdルール の優先順位で
 - CLAUDE.mdにルールを書いたのに守れてないものは、必ずhook化する
 

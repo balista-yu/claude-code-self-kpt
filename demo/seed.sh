@@ -27,7 +27,6 @@ LAST_WEEK_FILES=(
     "virtual-dotclaude/hooks/kpt-session-analyze.sh"
     "virtual-dotclaude/skills/weekly-kpt/SKILL.md"
     "virtual-dotclaude/skills/apply-kpt/SKILL.md"
-    "virtual-dotclaude/skills/forward-kpt/SKILL.md"
     "virtual-dotclaude/settings.json"
 )
 
