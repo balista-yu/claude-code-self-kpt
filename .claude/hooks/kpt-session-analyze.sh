@@ -33,10 +33,7 @@ INPUT=$(cat)
 
   PROJECT_NAME=$(basename "$CWD" 2>/dev/null || echo "unknown")
 
-  # セッションの「実作業日時」を transcript の最終イベントから導出する。
-  # SessionEnd はセッションを開いたまま放置してから発火することがあるため、date(1) の
-  # 現在時刻を使うとファイル名の日付が実作業日とズレ、weekly-kpt の週次フィルタ
-  # （ファイル名の日付で期間を絞る）が別の週に誤集計してしまう。
+  # ファイル名の日付は実作業日にする（理由は kpt-session-date.sh を参照）
   SESSION_DATE_SH="$(dirname "$0")/kpt-session-date.sh"
   SESSION_DATE=""
   SESSION_TIME=""
@@ -48,8 +45,7 @@ INPUT=$(cat)
   [ -n "$SESSION_TIME" ] || SESSION_TIME=$(date +%H%M%S)
   SESSION_YM="${SESSION_DATE%-*}"
 
-  # cost-logs は「Haiku 呼び出しが発生した時刻」の記録なので現在時刻基準のまま扱う。
-  # session-reviews（実作業日基準）とは意図的に別変数にしている。
+  # cost-logs は Haiku を呼んだ時刻の記録なので、実作業日ではなく現在時刻を使う
   YEAR_MONTH=$(date +"%Y-%m")
 
   LOG_DIR="$HOME/.claude/kpt-data/session-reviews"
@@ -85,10 +81,8 @@ INPUT=$(cat)
     end
   ' "$TRANSCRIPT_PATH" 2>/dev/null > "$PROMPT_FILE"
 
-  # Anthropic API に送信する前に既知の機密パターンを [REDACTED_*] に置換。
-  # redaction が失敗した場合は fail-closed: 未 redact のまま送信するのを避け、
-  # セッション分析そのものを中止する。hook は background 実行で stderr が捨てられるため、
-  # 気付けるように OUTPUT_FILE にエラーマーカーを書き、ダッシュボード側で検知させる。
+  # API に送る前に機密情報を伏せる。失敗したら送らずに中止し、
+  # 気付けるように OUTPUT_FILE に ABORTED を残す。
   REDACT_SH="$(dirname "$0")/kpt-redact.sh"
   REDACTED_TMP=$(mktemp)
   if [ -x "$REDACT_SH" ] && bash "$REDACT_SH" < "$PROMPT_FILE" > "$REDACTED_TMP" 2>/dev/null; then
