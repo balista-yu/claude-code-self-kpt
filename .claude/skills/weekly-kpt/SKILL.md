@@ -2,7 +2,7 @@
 name: weekly-kpt
 description: Claude Code自身の週次KPT。自分の仕事を振り返り、自分を改善するためのKeep/Problem/Tryを生成する。
 disable-model-invocation: true
-allowed-tools: Read, Glob, Grep, Bash, Write
+allowed-tools: Read, Glob, Grep, Bash, Write, AskUserQuestion
 ---
 
 # Claude Code 自己改善KPT
@@ -58,6 +58,10 @@ demo モード時はスキップ（対象 = demo-app、期間 = 2026-04-13 〜 2
      - `find $DOTCLAUDE_ROOT/hooks $DOTCLAUDE_ROOT/skills $DOTCLAUDE_ROOT/CLAUDE.md $DOTCLAUDE_ROOT/settings.json -newer <基準ファイル> -type f`
    - 対象: `hooks/*.sh`, `skills/**/SKILL.md`, `CLAUDE.md`, `settings.json`
 7. **進行中のExperiment**: `$KPT_ROOT/experiments/` から対象期間の未判定Experimentを読む（`/forward-kpt` で作成されたもの）
+8. **hook発火の実測**（`$KPT_ROOT/.hook-fire-count` がある場合だけ。無ければスキップ）: TSV（日付 / hook名 / 実効発火(1/0) / exit code）を対象期間で集計
+   - hook別の「実行回数 / 実効発火 / 発火率」を出す。**発火率が極端に低いhookは削除候補**として Step 3 に上げる
+   - 集計例: `awk -F'\t' '$1>="<開始日>" && $1<="<終了日>"{n[$2]++; if($3>0||$4>0) f[$2]++} END{for(h in n) printf "%s %d/%d\n", h, f[h], n[h]}' $KPT_ROOT/.hook-fire-count`
+   - 記録専用hook（`kpt-activity-log` / `kpt-session-analyze`）は無音が正常なので削除候補に含めない
 
 ## Step 3: 分析
 
@@ -83,13 +87,26 @@ demo モード時はスキップ（対象 = demo-app、期間 = 2026-04-13 〜 2
 - Try種別が「CLAUDE.mdルール」→ `CLAUDE.md` の追記内容を確認
 - ファイル名・スクリプト内容・ルール文言が Try の目的と一致するか自己判断
 
+### 実装記録の「検証」を信用しない
+
+**前回KPTの `[✅ 実装済み]` に書かれた「検証済み」「動作確認済み」を、そのまま done の根拠にしない。**
+hook 本体だけを確かめて、手順に埋め込んだコマンドは一度も実行していない、という記録が実際にあった。
+
+done と判定する前に、次を確認する:
+
+- 記録の「検証」欄に、**Try のどの部分**（hook 本体 / 手順に埋め込んだコマンド）を確かめたかが書かれているか
+- 手順にシェルコマンドが埋め込まれた Try では、**そのコマンドを実データで実行した出力が記録にあるか**
+- **今週それを自分で1回実行して、記録された値が再現するか**。再現しないなら
+  **partial（実装はされたが機能していない）** として扱い、Problem に上げる
+- 実装記録の数値と今週の実測値が食い違う場合は、**今週の実測値を採る**
+
 未達成（not-done / partial）Tryは Step 4 の「Stale Tries」に自動繰り越し。
 
 ### 「要検討」フラグの運用ルール
 
 放置週数が3週以上の Try は「要検討」フラグを立てる。立てた後の扱いは以下:
 
-- **翌週 `/weekly-kpt` で必ずユーザーに確認**: 「このTryは3週放置されてます。以下どうしますか？」
+- **翌週 `/weekly-kpt` で必ずユーザーに確認**: 聞き方は `../refine-kpt/SKILL.md` の「聞き方のルール」に従う。何の改善案だったかを説明してから、次の4つのどれにするかを聞く。選択肢の文言は、その案で実際に起きることに書き換える
   1. **削除** — 不要と判断。Stale Triesからも消す
   2. **形を変えて再挑戦** — hook化→skill化など別手段に変換して新Tryとして再登録
   3. **別Tryで達成済み** — 類似Tryで目的達成済み。達成として終了
@@ -111,6 +128,18 @@ demo モード時はスキップ（対象 = demo-app、期間 = 2026-04-13 〜 2
 
 ```markdown
 # Claude Code 自己改善KPT: YYYY年 第XX週
+
+## ひと目でわかるまとめ
+
+**今週**: （良くなったか悪くなったかと、その理由を1〜2文で）
+
+**困りごと**
+1. （何が起きて、ユーザーにどんな迷惑がかかったか。1文）
+
+**決めてほしいこと**
+1. （何をどう変えたいか。1文） → おすすめ: （選ぶと起きること）
+
+---
 
 ## 分析期間
 YYYY-MM-DD 〜 YYYY-MM-DD
@@ -171,6 +200,17 @@ YYYY-MM-DD 〜 YYYY-MM-DD
 - Experiment成功率: X/Y
 ```
 
+### 「ひと目でわかるまとめ」の書き方
+
+ユーザーが読むのは基本的にここだけ、という前提で書く。下の詳細は、自分が翌週の判定に使う記録として残す。
+
+- **全体で20行以内**。困りごとは影響の大きい順に3つまで。無ければ「特になし」と書く
+- 「決めてほしいこと」には、すべての改善案を1件1行で並べる。無ければ「特になし」と書く
+- 言葉づかいは `../refine-kpt/SKILL.md` の「聞き方のルール」にある「使わない言葉」に従う
+- 数字を出すなら、件数か前回との比較だけにする（例: 「説明が長いと28回言われた」）
+- 詳細を書き終えてから、最後に書く。詳細に無いことは書かない
+- 見出しは `## ひと目でわかるまとめ` の1つだけにする。`## Try` で始まる見出しを増やすと、ダッシュボードが改善案を読み取れなくなる
+
 ## Step 5: Experiment 結果の反映
 
 Step 3-b で判定した Experiment について、以下を実行:
@@ -185,8 +225,10 @@ Step 3-b で判定した Experiment について、以下を実行:
 
 ## Step 6: ユーザーへの提案
 
-KPT結果を提示した後:
-- 「次は `/refine-kpt` で Try をすり合わせましょう。採用/形を変える/保留/却下 を仕分けます」と案内（demo モードでは `/refine-kpt demo`）
+ターミナルには「ひと目でわかるまとめ」と KPT ファイルのパスだけを出す。詳細は、聞かれたら説明する。
+
+続けて、次の行動を案内する:
+- 「次は `/refine-kpt` で、改善案をやるかどうか1件ずつ決めましょう」（demo モードでは `/refine-kpt demo`）
 - 「そこまで済んだら `/apply-kpt` で採用分を実装に回せます」
 - 特にProblemの発生回数が多いものは refine で強く推奨
 - 「ルールはあるのに守れてない」Problemは **必ず** hook化を提案
