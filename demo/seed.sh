@@ -16,8 +16,8 @@ FIXTURES_DIR="$SCRIPT_DIR/fixtures"
 DEMO_DIR="${KPT_DEMO_DIR:-$HOME/.claude/kpt-data/.demo}"
 
 # fixture のタイムラインに紐づく日付（2026-W16 前提）。変更時はシナリオ全体と整合を取る
-LAST_WEEK="2026-04-13 00:00"
-THIS_WEEK_DONE="2026-04-21 10:00"
+LAST_WEEK="202604130000"
+THIS_WEEK_DONE="202604211000"
 
 # 前週に存在していたファイル (find -newer の基準側に置く)
 LAST_WEEK_FILES=(
@@ -27,7 +27,6 @@ LAST_WEEK_FILES=(
     "virtual-dotclaude/hooks/kpt-session-analyze.sh"
     "virtual-dotclaude/skills/weekly-kpt/SKILL.md"
     "virtual-dotclaude/skills/apply-kpt/SKILL.md"
-    "virtual-dotclaude/skills/forward-kpt/SKILL.md"
     "virtual-dotclaude/settings.json"
 )
 
@@ -104,7 +103,7 @@ apply_mtime() {
             echo "ERROR: fixture file missing: $rel" >&2
             exit 1
         fi
-        touch -d "$when" "$path"
+        touch -t "$when" "$path"  # -d は macOS と Linux で書式が違う
     done
 }
 
@@ -121,6 +120,6 @@ shopt -u nullglob
 echo "✓ demo fixtures deployed to: $DEMO_DIR"
 echo ""
 echo "次のステップ:"
-echo "  /weekly-kpt demo       # 今週分の KPT を生成"
+echo "  /weekly-kpt demo       # KPT を生成"
 echo "  /refine-kpt demo       # Try をすり合わせ"
 echo "  /apply-kpt demo        # demo/out/<ts>/ に仮実装を書き出し"

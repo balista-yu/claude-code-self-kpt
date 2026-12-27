@@ -10,7 +10,7 @@ CLAUDE_DIR="$HOME/.claude"
 
 # 追加 / 削除対象のエントリ。skill / hook を増やしたら両方更新する
 HOOKS=(kpt-activity-log kpt-session-analyze kpt-redact kpt-session-date)
-SKILLS=(weekly-kpt apply-kpt forward-kpt refine-kpt)
+SKILLS=(weekly-kpt apply-kpt refine-kpt)
 
 echo "=== Claude Code Self-Improvement KPT ==="
 echo ""
@@ -110,11 +110,10 @@ echo ""
 echo "What happens now:"
 echo "  1. Every Claude response → activity logged (Stop hook)"
 echo "  2. Every session end → self-analysis generated (SessionEnd hook)"
-echo "  3. Weekly: run /weekly-kpt in Claude Code"
+echo "  3. Whenever you like: run /weekly-kpt in Claude Code"
 echo "  4. Refine: run /refine-kpt to triage Try items (採用/形を変える/保留/却下)"
 echo "  5. Apply: run /apply-kpt to auto-implement refined improvements"
-echo "  6. Optional: run /forward-kpt to set weekly Experiments (攻めの一手)"
-echo "  7. Dashboard: python3 ~/.claude/scripts/kpt-viewer.py"
+echo "  6. Dashboard: python3 ~/.claude/scripts/kpt-viewer.py"
 echo ""
 
 # Dependency check

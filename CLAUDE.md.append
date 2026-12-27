@@ -10,9 +10,9 @@
 - 特に前回Problemに挙がった項目は繰り返さないよう注意すること
 
 ## KPT運用
-- `/weekly-kpt` で自分自身の週次振り返りを実行（推奨: 毎週金曜）
+- `/weekly-kpt` で自分自身の振り返りを実行（間隔は自由。空いても催促や指摘をしない）
 - `/apply-kpt` でTry項目をhook/skill/CLAUDE.mdに実装
-- `/forward-kpt` で「攻めの一手」Experimentを週次で仕込む（過去反省だけで終わらせない）
+- `/weekly-kpt` の最後に、向き直りとして次までに試すこと（Experiment）を決める（任意）
 - 改善は hook化 > skill化 > CLAUDE.mdルール の優先順位で
 - CLAUDE.mdにルールを書いたのに守れてないものは、必ずhook化する
 
@@ -20,4 +20,4 @@
 - `~/.claude/kpt-data/activity-logs/` — Stopイベントの軽量ログ（月次JSONL）
 - `~/.claude/kpt-data/session-reviews/` — セッション自己分析（月次ディレクトリ）
 - `~/.claude/kpt-data/kpt/` — KPT結果アーカイブ
-- `~/.claude/kpt-data/experiments/` — 週次Experiment（仮説検証ログ）
+- `~/.claude/kpt-data/experiments/` — Experiment（仮説検証ログ）

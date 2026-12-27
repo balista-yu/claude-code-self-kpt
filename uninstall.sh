@@ -17,6 +17,7 @@ PURGE_DATA=0
 
 # 削除対象の skill / hook。install.sh と対を成すため、追加時は両方更新する
 HOOKS=(kpt-activity-log kpt-session-analyze kpt-redact kpt-session-date)
+# forward-kpt は廃止済み。古い版から入れた人のために削除対象に残す
 SKILLS=(weekly-kpt apply-kpt forward-kpt refine-kpt)
 
 for arg in "$@"; do
